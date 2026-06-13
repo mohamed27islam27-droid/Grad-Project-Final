@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: ./GP_Front-main
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=http://localhost:5000/api
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:5000/api
+    depends_on:
+      - backend
+
+  backend:
+    build:
+      context: ./GP_BackEnd-main
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - AI_SERVICE_URL=http://ai:9100
+    env_file:
+      - ./GP_BackEnd-main/.env
+    depends_on:
+      - ai
+
+  ai:
+    build:
+      context: ./GP_AI-main
+      dockerfile: Dockerfile
+    ports:
+      - "9100:9100"
+    environment:
+      - OLLAMA_URL=http://ollama:11434
+    env_file:
+      - ./GP_AI-main/.env
+    depends_on:
+      - ollama
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    entrypoint: >
+      sh -c "ollama serve & sleep 5 && ollama pull phi && wait"
+    
+
+
+volumes:
+  ollama_data:
